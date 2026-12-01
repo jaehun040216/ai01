@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0c1e2a">
+  <meta name="description" content="눈 내리는 오두막에서 나의 크리스마스 유형을 알아보는 5문항 테스트">
+  <title>나의 크리스마스 유형 테스트 | 겨울밤의 편지</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --night: #0c1e2a;
+      --night-light: #1b3542;
+      --snow: #ffffff;
+      --paper: #fbfaf7;
+      --ink: #20313a;
+      --muted: #63727a;
+      --line: #e5e9ea;
+      --blue: #42677c;
+      --gold: #c9965f;
+      --warm: #e8b17a;
+      font-family: "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      background: radial-gradient(circle at 18% 12%, #284658 0, transparent 33%),
+                  radial-gradient(circle at 84% 78%, #1a3342 0, transparent 36%),
+                  var(--night);
+      color: var(--ink);
+    }
+    button { font: inherit; }
+    button:focus-visible { outline: 3px solid #d49d61; outline-offset: 4px; }
+    [hidden] { display: none !important; }
+
+    /* 창밖과 페이지 전체에 내리는 눈 */
+    .snowfall { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+    .snowflake {
+      position: absolute; top: -15vh; left: var(--left);
+      width: var(--size); height: var(--size); border-radius: 50%;
+      background: #fff; opacity: var(--opacity);
+      box-shadow: 0 0 7px rgba(255,255,255,.3);
+      animation: snowfall var(--speed) linear var(--delay) infinite;
+    }
+    @keyframes snowfall { to { transform: translate3d(var(--drift), 120vh, 0); } }
+
+    .layout { position: relative; z-index: 1; width: min(1190px, calc(100% - 36px)); margin: 0 auto; padding: 22px 0 20px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 0 3px 18px; color: rgba(255,255,255,.9); }
+    .brand { display: inline-flex; align-items: center; gap: 11px; font-weight: 850; font-size: 13px; letter-spacing: .13em; }
+    .brand-symbol { display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid rgba(255,255,255,.45); border-radius: 50%; font-size: 17px; }
+    .topbar-right { color: #c7d8db; font-size: 12px; letter-spacing: .16em; }
+    .app {
+      display: grid; grid-template-columns: .95fr 1.05fr;
+      min-height: 675px; overflow: hidden;
+      border: 1px solid rgba(255,255,255,.32); border-radius: 27px;
+      background: var(--snow); box-shadow: 0 28px 90px rgba(0,0,0,.32);
+    }
+
+    /* 어떤 화면에서도 유지되는 오두막 풍경 */
+    .cabin { position: relative; isolation: isolate; overflow: hidden; min-height: 675px; background: #1c2b32; }
+    .cabin svg { display: block; width: 100%; height: 100%; position: absolute; inset: 0; }
+    .cabin::after { content: ""; position: absolute; z-index: 1; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.20), transparent 20%, transparent 78%, rgba(7,14,20,.40)); }
+    .scene-label { position: absolute; z-index: 2; left: 30px; top: 30px; color: #f9f4ed; font-size: 12px; letter-spacing: .16em; font-weight: 800; text-shadow: 0 2px 8px #16222c; }
+    .scene-caption { position: absolute; z-index: 2; bottom: 27px; left: 30px; right: 30px; display: flex; justify-content: space-between; gap: 12px; color: #f9f3e9; font-size: 12px; letter-spacing: .07em; font-weight: 650; text-shadow: 0 2px 10px #15212a; }
+    .twinkle { animation: twinkle 2.8s ease-in-out infinite alternate; }
+    .twinkle:nth-of-type(2n) { animation-delay: -.9s; }
+    @keyframes twinkle { from { opacity: .35; } to { opacity: 1; } }
+    .fire { transform-origin: 440px 448px; animation: flicker 1.7s ease-in-out infinite alternate; }
+    .fire.inner { animation-duration: 1.2s; animation-delay: -.4s; }
+    @keyframes flicker { from { opacity: .75; transform: scale(.96, .9); } to { opacity: 1; transform: scale(1.04, 1.06); } }
+    .steam { animation: steam-rise 3.8s ease-in-out infinite; }
+    .steam.two { animation-delay: -1.6s; }
+    @keyframes steam-rise { 0%, 100% { opacity: .12; transform: translateY(4px); } 50% { opacity: .75; transform: translateY(-9px); } }
+
+    /* 콘텐츠: 흰색 편지지 같은 UI */
+    .content { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 55px clamp(27px, 5vw, 70px); background: linear-gradient(150deg, #fff 0%, #fbfbf9 72%, #f5f7f7 100%); }
+    .view { width: 100%; animation: enter .45s cubic-bezier(.2,.8,.2,1) both; }
+    @keyframes enter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    .eyebrow { display: inline-flex; align-items: center; gap: 9px; margin: 0 0 20px; color: #577385; font-size: 13px; font-weight: 850; letter-spacing: .13em; }
+    .eyebrow::before { content: "✧"; color: #c99760; font-size: 16px; }
+    h1, h2, h3, p { word-break: keep-all; }
+    h1 { margin: 0; font-size: clamp(34px, 3.6vw, 49px); line-height: 1.28; letter-spacing: -.055em; }
+    h1 em { color: #567b8f; font-style: normal; }
+    .lead { margin: 22px 0 26px; color: var(--muted); font-size: 17px; line-height: 1.85; }
+    .pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 33px; }
+    .pill { display: inline-flex; align-items: center; gap: 5px; padding: 9px 12px; border: 1px solid #e4e9e9; border-radius: 999px; background: #fff; color: #5d747b; font-size: 13px; font-weight: 750; }
+    .button { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; padding: 13px 25px; border: 1px solid transparent; border-radius: 13px; font-size: 16px; font-weight: 850; cursor: pointer; transition: background .24s ease, transform .24s ease, box-shadow .24s ease; }
+    .button:hover { transform: translateY(-3px); }
+    .button:active { transform: translateY(1px) scale(.98); }
+    .button.primary { background: #284a5b; color: #fff; box-shadow: 0 10px 24px rgba(37,71,88,.19); }
+    .button.primary:hover { background: #3e6b80; box-shadow: 0 14px 25px rgba(37,71,88,.25); }
+    .button.primary .button-sparkle { color: #f1d9aa; }
+    .small-note { margin: 13px 0 0; color: #61747a; font-size: 13px; line-height: 1.6; }
+
+    /* 진행 중인 질문 */
+    .progress-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; color: #466879; font-size: 14px; font-weight: 850; }
+    .progress-top strong { font-size: 18px; }
+    .progress-track { height: 10px; margin: 13px 0 35px; overflow: hidden; border-radius: 999px; background: #e5eef0; }
+    .progress-fill { height: 100%; width: 20%; border-radius: 999px; background: linear-gradient(90deg, #819eaa, #b6d9e0); transition: width .45s ease; }
+    .question-title { margin: 0 0 14px; font-size: clamp(24px, 2.4vw, 31px); line-height: 1.42; letter-spacing: -.035em; }
+    .question-hint { margin: 0 0 25px; color: #526a72; font-size: 16px; line-height: 1.7; }
+    .choices { display: grid; gap: 11px; }
+    .choice { display: flex; width: 100%; align-items: center; gap: 12px; min-height: 70px; padding: 13px 14px; border: 1.5px solid #e2e9eb; border-radius: 15px; background: #fff; text-align: left; color: var(--ink); cursor: pointer; transition: background .24s ease, border-color .24s ease, color .24s ease, box-shadow .24s ease, transform .24s ease, opacity .24s ease; }
+    .choice:hover:not(:disabled), .choice:focus-visible:not(:disabled) { border-color: #8baab6; background: #f0f8fa; transform: translateY(-2px); box-shadow: 0 7px 16px rgba(47,79,91,.08); }
+    .choice.is-selected { border-color: #e0c08e; background: #395e71; color: #fff; box-shadow: 0 9px 22px rgba(35,79,97,.2); animation: chosen .36s ease both; }
+    .choice.is-selected .choice-icon { background: rgba(255,255,255,.13); }
+    .choice.is-selected .choice-number { color: #f9e6bb; }
+    .choice.is-muted { opacity: .42; }
+    .choice:disabled { cursor: default; }
+    @keyframes chosen { 0%,100% { transform: scale(1); } 48% { transform: scale(1.025); } }
+    .choice-icon { flex: 0 0 43px; width: 43px; height: 43px; display: grid; place-items: center; border-radius: 12px; background: #f1f6f6; font-size: 22px; }
+    .choice-copy { flex: 1; font-size: 16px; font-weight: 750; line-height: 1.6; }
+    .choice-number { font-size: 12px; font-weight: 850; color: #9dabb1; }
+    .quiz-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 22px; }
+    .footer-controls { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+    .back { padding: 9px 0; border: 0; background: none; color: #395f72; font-weight: 800; font-size: 14px; cursor: pointer; }
+    .back:hover { color: #203d4c; text-decoration: underline; text-underline-offset: 4px; }
+    .key-hint { color: #657980; font-size: 12px; }
+
+    /* 마지막 선물상자 */
+    .gift-view { text-align: center; }
+    .gift-view .eyebrow { justify-content: center; }
+    .gift-title { margin: 0; font-size: clamp(25px, 2.8vw, 35px); line-height: 1.42; }
+    .gift-description { color: var(--muted); font-size: 16px; line-height: 1.8; }
+    .gift-button { position: relative; display: block; width: 200px; height: 190px; margin: 20px auto 7px; padding: 0; border: 0; background: none; cursor: pointer; filter: drop-shadow(0 18px 14px rgba(50,77,88,.14)); transition: transform .3s ease; }
+    .gift-button:hover { transform: translateY(-5px); }
+    .gift-button:focus-visible { border-radius: 12px; }
+    .gift-box { position: absolute; left: 32px; bottom: 17px; width: 136px; height: 107px; border-radius: 3px 3px 13px 13px; background: linear-gradient(135deg, #9ab2c1, #52778b); box-shadow: inset -14px 0 18px rgba(8,32,48,.14); }
+    .gift-box::before { content: ""; position: absolute; top: 0; bottom: 0; left: 57px; width: 22px; background: #f7f0dd; }
+    .gift-lid { position: absolute; z-index: 1; left: 24px; top: 52px; width: 152px; height: 39px; border-radius: 7px; background: linear-gradient(135deg, #b1c5cf, #62889c); transform-origin: 26px 38px; transition: transform .85s cubic-bezier(.2,.7,.2,1); }
+    .gift-lid::after { content: ""; position: absolute; left: 65px; width: 23px; height: 100%; background: #fbf6e6; }
+    .gift-bow { position: absolute; z-index: 2; top: 13px; left: 79px; width: 40px; height: 41px; }
+    .gift-bow::before, .gift-bow::after { content: ""; position: absolute; top: 5px; width: 32px; height: 28px; border: 8px solid #f7f0dd; border-radius: 50% 50% 10% 50%; transition: transform .85s ease; }
+    .gift-bow::before { left: -20px; transform: rotate(28deg); }
+    .gift-bow::after { right: -20px; transform: rotate(145deg); }
+    .gift-button.opened .gift-lid { transform: translate(-22px,-59px) rotate(-18deg); }
+    .gift-button.opened .gift-bow { transform: translate(-22px,-59px) rotate(-18deg); transition: transform .85s ease; }
+    .gift-button .gift-glow { position: absolute; left: 66px; top: 86px; width: 70px; height: 80px; border-radius: 50%; background: #f7e5b7; filter: blur(22px); opacity: 0; transition: opacity .6s ease; }
+    .gift-button.opened .gift-glow { opacity: .95; }
+    .gift-help { margin: 0 0 12px; color: #536d76; font-size: 14px; }
+
+    /* 결과 */
+    .result-heading { margin: 0; font-size: clamp(29px, 3.1vw, 42px); letter-spacing: -.04em; line-height: 1.35; }
+    .result-avatar { display: grid; place-items: center; width: 87px; height: 87px; margin-bottom: 18px; border: 1px solid #e8e0cc; border-radius: 23px; background: #f7f4eb; font-size: 46px; }
+    .result-intro { margin: 16px 0 19px; color: #53676f; line-height: 1.86; font-size: 16px; }
+    .keywords { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 24px; }
+    .keywords span { padding: 9px 12px; border: 1px solid #e5ebea; border-radius: 999px; background: #f1f7f7; color: #4d6b79; font-size: 13px; font-weight: 850; }
+    .recommend { padding: 22px; border: 1px solid #e9e7df; border-radius: 17px; background: #f7f8f7; }
+    .recommend h3 { margin: 0 0 16px; font-size: 16px; }
+    .recommend ul { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+    .recommend li { display: flex; align-items: flex-start; gap: 9px; font-size: 16px; color: #50666e; line-height: 1.65; }
+    .recommend li::before { content: "✧"; color: var(--gold); flex: 0 0 auto; }
+    .result-actions { margin-top: 25px; }
+    .confetti-zone { position: fixed; z-index: 6; inset: 0; overflow: hidden; pointer-events: none; }
+    .confetti { position: absolute; top: -25px; left: var(--x); width: var(--w); height: calc(var(--w) * 1.6); background: var(--color); border-radius: 2px; opacity: 0; animation: confetti-fall var(--t) var(--d) ease-in forwards; }
+    @keyframes confetti-fall { 0% { transform: translateY(0) rotate(0); opacity: 0; } 12%,75% { opacity: 1; } 100% { transform: translate3d(var(--drift),110vh,0) rotate(620deg); opacity: 0; } }
+    .footer { padding: 15px 0 3px; color: #b8cad0; font-size: 12px; text-align: center; letter-spacing: .08em; }
+
+    @media (max-width: 920px) {
+      .app { grid-template-columns: 1fr; }
+      .cabin { min-height: 310px; }
+      .content { padding: 42px clamp(25px,6vw,50px) 48px; scroll-margin-top: 10px; }
+      .scene-label { top: 20px; left: 23px; }
+      .scene-caption { bottom: 18px; left: 23px; right: 23px; }
+    }
+    @media (max-width: 480px) {
+      .layout { width: calc(100% - 20px); padding-top: 13px; }
+      .topbar { padding-bottom: 12px; }
+      .topbar-right { display: none; }
+      .app { border-radius: 21px; }
+      .cabin { min-height: 237px; }
+      .content { padding: 32px 22px 38px; }
+      h1 { font-size: 33px; }
+      .lead { font-size: 16px; margin: 18px 0 21px; }
+      .pills { margin-bottom: 24px; }
+      .question-title { font-size: 25px; }
+      .choice { min-height: 67px; padding: 11px 12px; }
+      .choice-copy { font-size: 16px; }
+      .choice-icon { width: 38px; height: 38px; flex-basis: 38px; }
+      .key-hint { display: none; }
+      .scene-label, .scene-caption { font-size: 10px; }
+      .gift-view { padding: 12px 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+      .snowflake, .confetti { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="snowfall" id="snowfall" aria-hidden="true"></div>
+  <div class="confetti-zone" id="confetti-zone" aria-hidden="true"></div>
+
+  <div class="layout">
+    <header class="topbar">
+      <div class="brand"><span class="brand-symbol" aria-hidden="true">✳</span> WINTER LETTERS</div>
+      <span class="topbar-right">A QUIET CHRISTMAS NIGHT</span>
+    </header>
+
+    <main class="app">
+      <aside class="cabin" aria-label="눈 내리는 밤, 벽난로와 의자, 코코아가 놓인 오두막 풍경">
+        <span class="scene-label">DECEMBER, A NIGHT FOR ME</span>
+        <svg viewBox="0 0 560 660" preserveAspectRatio="xMidYMid slice" role="img" aria-label="창밖에 흰 눈이 내리고 벽난로에 불이 타오르는 따뜻한 오두막. 의자와 작은 탁자 위 코코아가 있다.">
+          <defs>
+            <linearGradient id="wall" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#41504d"/><stop offset=".65" stop-color="#283836"/><stop offset="1" stop-color="#1b2929"/></linearGradient>
+            <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#65483b"/><stop offset="1" stop-color="#2b2726"/></linearGradient>
+            <linearGradient id="window" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#0a2032"/><stop offset="1" stop-color="#30485d"/></linearGradient>
+            <linearGradient id="brick" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#8a6c56"/><stop offset="1" stop-color="#584639"/></linearGradient>
+            <radialGradient id="firelight"><stop stop-color="#ffce7a" stop-opacity=".55"/><stop offset=".7" stop-color="#df8c45" stop-opacity=".16"/><stop offset="1" stop-color="#df8c45" stop-opacity="0"/></radialGradient>
+            <linearGradient id="chair" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d3b49b"/><stop offset="1" stop-color="#8b6c5a"/></linearGradient>
+            <filter id="blur"><feGaussianBlur stdDeviation="11"/></filter>
+          </defs>
+
+          <!-- 나무 벽과 바닥 -->
+          <rect width="560" height="660" fill="url(#wall)"/>
+          <path d="M0 62H560M0 142H560M0 226H560M0 312H560M0 397H560" stroke="#182b2a" stroke-width="4" opacity=".35"/>
+          <path d="M0 74H560M0 155H560M0 238H560M0 325H560" stroke="#728179" opacity=".16" stroke-width="2"/>
+          <rect y="510" width="560" height="150" fill="url(#floor)"/>
+          <path d="M0 546H560M0 588H560M0 632H560" stroke="#ad8264" stroke-width="2" opacity=".22"/>
+          <ellipse cx="284" cy="564" rx="240" ry="55" fill="#b99b79" opacity=".16"/>
+
+          <!-- 눈 내리는 창 -->
+          <rect x="36" y="136" width="238" height="248" rx="8" fill="#172729" stroke="#977963" stroke-width="15"/>
+          <rect x="46" y="146" width="218" height="228" rx="3" fill="url(#window)"/>
+          <circle cx="212" cy="185" r="25" fill="#e7f3ef" opacity=".85"/>
+          <circle cx="212" cy="185" r="39" fill="#f2fcfb" opacity=".12"/>
+          <path d="M46 335Q82 320 125 335T210 332T264 339V374H46Z" fill="#eef9fb" opacity=".82"/>
+          <path d="M55 344L94 243L133 344Z" fill="#1b3c3c"/>
+          <path d="M67 329L94 260L121 329Z" fill="#315956"/>
+          <path d="M157 351L195 257L238 351Z" fill="#183a3e"/>
+          <path d="M167 339L195 270L225 339Z" fill="#315757"/>
+          <path d="M76 292L94 260L111 292M178 302L195 270L214 302" stroke="#d4e4e5" stroke-width="7" stroke-linecap="round" opacity=".84"/>
+          <g fill="#fff" opacity=".84">
+            <circle cx="74" cy="178" r="3"/><circle cx="114" cy="204" r="2"/><circle cx="150" cy="168" r="3"/><circle cx="245" cy="223" r="3"/><circle cx="185" cy="237" r="2"/><circle cx="95" cy="278" r="3"/><circle cx="143" cy="307" r="2"/><circle cx="232" cy="310" r="3"/><circle cx="58" cy="243" r="2"/>
+          </g>
+          <path d="M154 142V378M40 259H269" stroke="#ac8c72" stroke-width="12"/>
+          <path d="M154 143V377M42 259H264" stroke="#e3ccad" stroke-width="3" opacity=".52"/>
+          <path d="M47 149H261V374H47Z" fill="none" stroke="#d9ecf0" stroke-width="3" opacity=".25"/>
+
+          <!-- 작은 전구 줄 -->
+          <path d="M24 91Q150 142 280 103T538 106" fill="none" stroke="#142b2a" stroke-width="5"/>
+          <g fill="#ffe2a0">
+            <circle class="twinkle" cx="65" cy="109" r="6"/><circle class="twinkle" cx="116" cy="121" r="5"/><circle class="twinkle" cx="168" cy="124" r="6"/><circle class="twinkle" cx="220" cy="119" r="5"/><circle class="twinkle" cx="271" cy="107" r="6"/><circle class="twinkle" cx="322" cy="96" r="5"/><circle class="twinkle" cx="372" cy="94" r="6"/><circle class="twinkle" cx="423" cy="100" r="5"/><circle class="twinkle" cx="475" cy="106" r="6"/>
+          </g>
+          <g fill="#ffc57a" opacity=".4" filter="url(#blur)"><circle cx="65" cy="109" r="14"/><circle cx="168" cy="124" r="14"/><circle cx="271" cy="107" r="14"/><circle cx="372" cy="94" r="14"/><circle cx="475" cy="106" r="14"/></g>
+
+          <!-- 벽난로의 빛과 난로 -->
+          <ellipse cx="445" cy="410" rx="195" ry="200" fill="url(#firelight)"/>
+          <path d="M345 285H545V548H345Z" fill="url(#brick)" stroke="#372d2a" stroke-width="7"/>
+          <path d="M356 300H534V535H356Z" fill="#665345"/>
+          <g stroke="#43382f" stroke-width="4" opacity=".65">
+            <path d="M356 337H534M356 378H534M356 419H534M356 460H534M356 501H534"/>
+            <path d="M393 299V337M486 299V337M441 337V378M381 378V419M500 378V419M441 419V460M393 460V501M493 460V501"/>
+          </g>
+          <rect x="374" y="346" width="143" height="169" rx="8" fill="#211d1c" stroke="#ad8461" stroke-width="9"/>
+          <ellipse cx="445" cy="455" rx="67" ry="79" fill="url(#firelight)"/>
+          <g class="fire"><path d="M393 477Q383 442 416 412Q407 440 432 443Q439 404 451 388Q463 421 465 434Q486 423 491 405Q518 452 493 489Q451 508 406 493Z" fill="#f5873b"/></g>
+          <g class="fire inner"><path d="M412 487Q403 462 434 443Q433 456 442 463Q448 440 455 424Q467 454 466 468Q479 457 485 451Q492 488 468 498H424Z" fill="#ffcc74"/></g>
+          <path d="M396 498L484 475M399 476L481 503" stroke="#553525" stroke-width="15" stroke-linecap="round"/>
+          <path d="M401 497L478 477" stroke="#9b6945" stroke-width="5" stroke-linecap="round" opacity=".6"/>
+          <rect x="328" y="270" width="230" height="31" rx="5" fill="#b09373" stroke="#6c533f" stroke-width="5"/>
+          <path d="M345 527H545V554H345Z" fill="#8b705b"/>
+
+          <!-- 푹신한 의자 -->
+          <ellipse cx="130" cy="562" rx="88" ry="25" fill="#1a1514" opacity=".3"/>
+          <path d="M83 420Q57 414 60 463L76 537Q88 555 170 544L190 462Q186 419 159 419Z" fill="url(#chair)" stroke="#6c5245" stroke-width="8"/>
+          <path d="M94 432Q79 445 92 493L103 516Q123 525 153 514L167 492Q176 441 151 431Z" fill="#c9a991"/>
+          <rect x="61" y="482" width="134" height="53" rx="23" fill="#b38e74" stroke="#705245" stroke-width="6"/>
+          <path d="M80 529L77 568M172 529L176 568" stroke="#49382f" stroke-width="15" stroke-linecap="round"/>
+          <path d="M82 500Q119 515 176 500" fill="none" stroke="#dfc5ad" stroke-width="5" opacity=".5"/>
+          <path d="M106 434L153 439L162 484L100 480Z" fill="#e7d1b7" opacity=".62"/>
+
+          <!-- 낮은 탁자와 따뜻한 코코아 -->
+          <ellipse cx="288" cy="579" rx="99" ry="22" fill="#1b1916" opacity=".3"/>
+          <rect x="207" y="511" width="171" height="21" rx="7" fill="#a77a56" stroke="#684b38" stroke-width="4"/>
+          <path d="M223 528L211 578M360 528L372 578" stroke="#634a39" stroke-width="15" stroke-linecap="round"/>
+          <ellipse cx="291" cy="506" rx="52" ry="9" fill="#a16e4d" opacity=".35"/>
+          <path d="M271 460H324V505Q297 517 271 505Z" fill="#f8f2e7" stroke="#c8b7a1" stroke-width="5"/>
+          <path d="M324 466Q356 466 350 488Q347 498 323 492" fill="none" stroke="#eee6d7" stroke-width="9"/>
+          <ellipse cx="298" cy="461" rx="27" ry="7" fill="#8b4c30"/>
+          <ellipse cx="298" cy="461" rx="17" ry="4" fill="#bb7750"/>
+          <path class="steam" d="M286 446Q278 432 289 420Q297 409 286 396" fill="none" stroke="#f6e5cf" stroke-width="5" stroke-linecap="round"/>
+          <path class="steam two" d="M308 447Q317 432 307 420Q299 409 311 395" fill="none" stroke="#f6e5cf" stroke-width="4" stroke-linecap="round"/>
+
+          <!-- 작은 포장 선물 -->
+          <rect x="472" y="552" width="56" height="50" rx="4" fill="#d9e9e4"/>
+          <rect x="495" y="548" width="11" height="55" fill="#a87b57"/>
+          <rect x="468" y="546" width="65" height="12" rx="3" fill="#f1f6f0"/>
+          <path d="M500 544Q463 538 482 526Q498 521 500 544Q501 517 520 528Q538 541 500 544" fill="none" stroke="#dfbd8c" stroke-width="7"/>
+        </svg>
+        <span class="scene-caption"><span>눈이 내려도, 이곳은 따뜻해</span><span>✧ &nbsp; MY WINTER ROOM</span></span>
+      </aside>
+
+      <div class="content" id="content">
+        <section class="view" id="start-screen" aria-labelledby="start-title">
+          <p class="eyebrow">A LITTLE NOTE TO MYSELF</p>
+          <h1 id="start-title">오늘의 나는,<br><em>어떤 크리스마스</em>를<br>바라고 있을까?</h1>
+          <p class="lead">조용한 겨울밤, 나에게 잠깐 물어보자.<br>내 마음이 가장 편안해지는 크리스마스는 어떤 모습일까?</p>
+          <div class="pills"><span class="pill">❄️ 다섯 가지 질문</span><span class="pill">☕ 약 1분</span><span class="pill">✦ 네 가지 나의 모습</span></div>
+          <div><button class="button primary" id="start-button" type="button">테스트 시작하기 <span class="button-sparkle" aria-hidden="true">✦</span></button></div>
+          <p class="small-note">정답은 없어. 그냥 지금의 내 마음대로 고르면 돼.</p>
+        </section>
+
+        <section class="view" id="quiz-screen" aria-labelledby="question-title" hidden>
+          <div class="progress-top"><strong id="question-count">01 / 05</strong><span id="progress-text">20%</span></div>
+          <div class="progress-track" id="progress" role="progressbar" aria-label="질문 진행률" aria-valuemin="0" aria-valuemax="5" aria-valuenow="1"><div id="progress-fill" class="progress-fill"></div></div>
+          <p class="eyebrow">WHAT DO I REALLY WANT?</p>
+          <h2 class="question-title" id="question-title" tabindex="-1"></h2>
+          <p class="question-hint">조금 더 끌리는 답을 골라보자.</p>
+          <div class="choices" id="choices" role="group" aria-label="답변 선택지"></div>
+          <div class="quiz-footer"><div class="footer-controls"><button class="back" id="back-button" type="button">이전 질문으로</button><button class="back" id="quiz-reset-button" type="button">처음으로 돌아가기</button></div><span class="key-hint">숫자 1~4 키로도 선택할 수 있어</span></div>
+        </section>
+
+        <section class="view gift-view" id="gift-screen" aria-labelledby="gift-title" hidden>
+          <p class="eyebrow">A GIFT FOR MYSELF</p>
+          <h2 class="gift-title" id="gift-title" tabindex="-1">다섯 가지 질문을 마쳤어.<br>이제 나의 선물을 열어볼까?</h2>
+          <p class="gift-description">작은 상자 안에 나의 크리스마스가 기다리고 있어.</p>
+          <button class="gift-button" id="gift-button" type="button" aria-label="선물상자를 열어 결과 확인하기">
+            <span class="gift-glow"></span><span class="gift-box"></span><span class="gift-lid"></span><span class="gift-bow"></span>
+          </button>
+          <p class="gift-help" id="gift-help">선물상자를 눌러 열어보자 ✨</p>
+          <button class="back" id="gift-reset-button" type="button">처음으로 돌아가기</button>
+        </section>
+
+        <section class="view" id="result-screen" aria-labelledby="result-title" hidden>
+          <p class="eyebrow">MY CHRISTMAS, MY WAY</p>
+          <div class="result-avatar" id="result-avatar" aria-hidden="true"></div>
+          <h2 class="result-heading" id="result-title" tabindex="-1"></h2>
+          <p class="result-intro" id="result-intro"></p>
+          <div class="keywords" id="keywords" aria-label="나의 유형 키워드"></div>
+          <div class="recommend"><h3>☕ 올해 나에게 해주고 싶은 세 가지</h3><ul id="activities"></ul></div>
+          <div class="result-actions"><button class="button primary" id="restart-button" type="button">다시 시작하기 <span class="button-sparkle" aria-hidden="true">✦</span></button></div>
+        </section>
+      </div>
+    </main>
+    <footer class="footer">A QUIET LITTLE CHRISTMAS, JUST FOR ME · ❄</footer>
+  </div>
+
+  <script>
+    "use strict";
+
+    const questions = [
+      { title: "크리스마스이브, 나는 어떤 시간을 보내고 싶을까?", options: [
+        { type: "home", icon: "🛋️", text: "담요를 덮고 좋아하는 영화를 쭉 보고 싶어" },
+        { type: "party", icon: "🎉", text: "친구들을 모아 신나는 파티를 열고 싶어" },
+        { type: "romantic", icon: "🕯️", text: "분위기 좋은 카페에서 조용히 시간을 보내고 싶어" },
+        { type: "travel", icon: "🚆", text: "기차를 타고 새로운 겨울 도시로 떠나고 싶어" }
+      ] },
+      { title: "지금 내 마음에 어울리는 겨울 음악은 뭘까?", options: [
+        { type: "romantic", icon: "🎹", text: "잔잔하고 설레는 겨울 발라드" },
+        { type: "home", icon: "☕", text: "코코아 한 잔과 어울리는 따뜻한 재즈" },
+        { type: "travel", icon: "🎧", text: "걸으면서 듣고 싶은 감성 인디 음악" },
+        { type: "party", icon: "🪩", text: "모두가 따라 부를 신나는 캐럴 리믹스" }
+      ] },
+      { title: "나에게 크리스마스 선물을 준다면 무엇을 고를까?", options: [
+        { type: "travel", icon: "🎫", text: "새로운 곳으로 떠나는 겨울 여행권" },
+        { type: "party", icon: "🎟️", text: "친구들과 함께 즐길 공연 티켓" },
+        { type: "home", icon: "🧸", text: "포근한 잠옷과 향기로운 캔들" },
+        { type: "romantic", icon: "💌", text: "마음이 담긴 손편지와 꽃" }
+      ] },
+      { title: "창밖에 눈이 내리기 시작하면 나는 어떻게 할까?", options: [
+        { type: "party", icon: "⛄", text: "친구들을 불러서 함께 눈을 즐겨야지" },
+        { type: "romantic", icon: "📷", text: "반짝이는 풍경을 사진으로 남겨야지" },
+        { type: "travel", icon: "🥾", text: "나가서 눈 덮인 거리를 걸어봐야지" },
+        { type: "home", icon: "🪟", text: "따뜻한 차를 마시면서 창밖을 봐야지" }
+      ] },
+      { title: "하루가 끝날 때, 나는 어떤 기억을 품고 싶을까?", options: [
+        { type: "home", icon: "📖", text: "충분히 쉬고 내 시간을 누렸다는 편안함" },
+        { type: "travel", icon: "🌌", text: "처음 가본 곳에서 발견한 특별한 풍경" },
+        { type: "romantic", icon: "❤️", text: "소중한 사람과 함께한 다정한 순간" },
+        { type: "party", icon: "🥳", text: "다 같이 웃고 떠들며 만든 즐거운 추억" }
+      ] }
+    ];
+
+    const types = {
+      home: { title: "집콕 힐링형", icon: "🧦", summary: "그래, 나는 북적이는 곳보다 나만의 포근한 공간이 좋아. 작은 조명과 따뜻한 코코아 한 잔만 있어도 충분해. 올해는 마음껏 쉬면서 나를 다정하게 돌봐주자.", keywords: ["#포근한시간", "#재충전", "#소확행"], activities: ["좋아하는 크리스마스 영화 두 편 이어 보기", "코코아와 쿠키로 나만의 홈카페 차리기", "따뜻한 조명 아래에서 좋아하는 음악 듣기"] },
+      party: { title: "파티 인싸형", icon: "🥳", summary: "그래, 나는 사람들의 웃음 속에서 더 반짝이는구나. 나와 함께한 시간이 누군가에게도 즐거운 기억이 될 수 있어. 이번 크리스마스에는 소중한 사람들과 신나게 웃어보자.", keywords: ["#에너지", "#함께하는기쁨", "#분위기메이커"], activities: ["친구들과 작은 홈파티 열기", "소소한 랜덤 선물 교환 준비하기", "함께 찍은 사진으로 추억 남기기"] },
+      romantic: { title: "로맨틱 감성형", icon: "💗", summary: "그래, 나는 조용한 음악과 반짝이는 불빛에 마음이 움직이는 사람이야. 거창하지 않아도 진심이 담긴 순간이면 오래 기억하게 돼. 이번 겨울에는 내 감성에 조금 더 귀 기울여야지.", keywords: ["#설렘", "#다정한순간", "#겨울감성"], activities: ["불빛이 예쁜 거리를 천천히 산책하기", "소중한 사람에게 마음을 담은 편지 쓰기", "좋아하는 카페에서 따뜻한 사진 남기기"] },
+      travel: { title: "겨울 여행형", icon: "🧳", summary: "그래, 나는 새로운 풍경을 만나면 마음이 설레는구나. 익숙한 길을 벗어나는 순간이 나에게는 소중한 선물이야. 이번 크리스마스에는 나만의 발자국을 조금 더 멀리 남겨보자.", keywords: ["#새로운풍경", "#추억수집", "#모험"], activities: ["겨울 바다나 산으로 당일치기 떠나기", "가보지 않은 동네의 크리스마스 장식 구경하기", "여행 사진을 모아 작은 연말 앨범 만들기"] }
+    };
+
+    const screens = ["start-screen", "quiz-screen", "gift-screen", "result-screen"].map(id => document.getElementById(id));
+    const choiceContainer = document.getElementById("choices");
+    const backButton = document.getElementById("back-button");
+    const giftButton = document.getElementById("gift-button");
+    const confettiZone = document.getElementById("confetti-zone");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let current = 0;
+    let answers = [];
+    let busy = false;
+    let timer = null;
+
+    function showScreen(id, focusId) {
+      screens.forEach(screen => { screen.hidden = screen.id !== id; });
+      if (focusId) document.getElementById(focusId).focus({ preventScroll: true });
+      const behavior = reducedMotion.matches ? "auto" : "smooth";
+      if (id !== "start-screen" && window.matchMedia("(max-width: 920px)").matches) {
+        document.getElementById("content").scrollIntoView({ behavior, block: "start" });
+      } else {
+        window.scrollTo({ top: 0, behavior });
+      }
+    }
+
+    function renderQuestion() {
+      busy = false;
+      const question = questions[current];
+      const number = current + 1;
+      document.getElementById("question-count").textContent = `${String(number).padStart(2,"0")} / 05`;
+      document.getElementById("progress-text").textContent = `${number * 20}%`;
+      document.getElementById("progress-fill").style.width = `${number * 20}%`;
+      document.getElementById("progress").setAttribute("aria-valuenow", String(number));
+      document.getElementById("question-title").textContent = question.title;
+      backButton.disabled = current === 0;
+      backButton.style.visibility = current === 0 ? "hidden" : "visible";
+      choiceContainer.replaceChildren();
+      question.options.forEach((option, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "choice";
+        const icon = document.createElement("span");
+        icon.className = "choice-icon";
+        icon.textContent = option.icon;
+        icon.setAttribute("aria-hidden", "true");
+        const label = document.createElement("span");
+        label.className = "choice-copy";
+        label.textContent = option.text;
+        const n = document.createElement("span");
+        n.className = "choice-number";
+        n.textContent = String(index + 1).padStart(2,"0");
+        n.setAttribute("aria-hidden", "true");
+        button.append(icon, label, n);
+        button.addEventListener("click", () => selectChoice(option.type, button));
+        choiceContainer.append(button);
+      });
+    }
+
+    function selectChoice(type, selected) {
+      if (busy || !questions[current].options.some(option => option.type === type) || !choiceContainer.contains(selected)) return;
+      busy = true;
+      selected.classList.add("is-selected");
+      backButton.disabled = true;
+      [...choiceContainer.children].forEach(button => {
+        button.disabled = true;
+        if (button !== selected) button.classList.add("is-muted");
+      });
+      const next = () => {
+        timer = null;
+        // 이전 질문을 변경한 경우 이후에 남아 있던 예전 답변은 지운다.
+        answers.length = current;
+        answers.push(type);
+        if (current === questions.length - 1) {
+          busy = false;
+          showScreen("gift-screen", "gift-title");
+        } else {
+          current++;
+          renderQuestion();
+          showScreen("quiz-screen", "question-title");
+        }
+      };
+      if (reducedMotion.matches) next();
+      else timer = window.setTimeout(next, 380);
+    }
+
+    function calculateType(responses) {
+      if (!Array.isArray(responses) || responses.length !== questions.length ||
+          responses.some(type => !Object.prototype.hasOwnProperty.call(types, type))) return null;
+      const scores = Object.fromEntries(Object.keys(types).map(type => [type,0]));
+      responses.forEach(type => { scores[type]++; });
+      const highest = Math.max(...Object.values(scores));
+      const tied = Object.keys(scores).filter(type => scores[type] === highest);
+      // 기존 규칙: 동점인 유형 중 마지막에 선택한 유형을 우선한다.
+      return [...responses].reverse().find(type => tied.includes(type)) || tied[0];
+    }
+
+    function renderResult() {
+      const resultType = calculateType(answers);
+      if (!resultType) { reset(); return false; }
+      const result = types[resultType];
+      document.getElementById("result-avatar").textContent = result.icon;
+      document.getElementById("result-title").textContent = `나의 크리스마스는 ${result.title}`;
+      document.getElementById("result-intro").textContent = result.summary;
+      const keywords = document.getElementById("keywords");
+      keywords.replaceChildren();
+      result.keywords.forEach(text => { const span=document.createElement("span"); span.textContent=text; keywords.append(span); });
+      const activities = document.getElementById("activities");
+      activities.replaceChildren();
+      result.activities.forEach(text => { const item=document.createElement("li"); item.textContent=text; activities.append(item); });
+      return true;
+    }
+
+    function celebrate() {
+      confettiZone.replaceChildren();
+      if (reducedMotion.matches) return;
+      const colors = ["#fff", "#d9e8ee", "#f2ddb2", "#a9cad7", "#d1a17d"];
+      for(let i=0;i<38;i++) {
+        const piece = document.createElement("span");
+        piece.className = "confetti";
+        piece.style.setProperty("--x", `${(i * 43 + 13) % 100}%`);
+        piece.style.setProperty("--w", `${5 + (i % 5)}px`);
+        piece.style.setProperty("--color", colors[i % colors.length]);
+        piece.style.setProperty("--drift", `${(i % 2 ? 1 : -1) * (30 + (i % 8) * 15)}px`);
+        piece.style.setProperty("--t", `${2.3 + (i % 5) * .3}s`);
+        piece.style.setProperty("--d", `${(i % 8) * .09}s`);
+        confettiZone.append(piece);
+      }
+    }
+
+    function reset() {
+      window.clearTimeout(timer);
+      timer = null;
+      answers = [];
+      current = 0;
+      busy = false;
+      giftButton.classList.remove("opened");
+      giftButton.disabled = false;
+      document.getElementById("gift-help").textContent = "선물상자를 눌러 열어보자 ✨";
+      confettiZone.replaceChildren();
+      showScreen("start-screen");
+      document.getElementById("start-button").focus({ preventScroll: true });
+    }
+
+    document.getElementById("start-button").addEventListener("click", () => {
+      answers = [];
+      current = 0;
+      renderQuestion();
+      showScreen("quiz-screen", "question-title");
+    });
+    backButton.addEventListener("click", () => {
+      if (current > 0 && !busy) { current--; renderQuestion(); showScreen("quiz-screen", "question-title"); }
+    });
+    document.getElementById("quiz-reset-button").addEventListener("click", reset);
+    document.getElementById("gift-reset-button").addEventListener("click", reset);
+    giftButton.addEventListener("click", () => {
+      if (giftButton.disabled) return;
+      if (!calculateType(answers)) { reset(); return; }
+      giftButton.disabled = true;
+      giftButton.classList.add("opened");
+      document.getElementById("gift-help").textContent = "내 마음을 발견하는 중...";
+      const reveal = () => {
+        timer = null;
+        if (renderResult()) { showScreen("result-screen", "result-title"); celebrate(); }
+      };
+      if (reducedMotion.matches) reveal();
+      else timer = window.setTimeout(reveal, 850);
+    });
+    document.getElementById("restart-button").addEventListener("click", reset);
+    document.addEventListener("keydown", event => {
+      if (document.getElementById("quiz-screen").hidden || busy || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+      if (event.target?.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(event.target?.tagName)) return;
+      const digit = Number(event.key);
+      if (Number.isInteger(digit) && digit >= 1 && digit <= 4) choiceContainer.children[digit-1]?.click();
+    });
+
+    // 장식용 눈송이: 브라우저에서만 생성하며 네트워크를 사용하지 않는다.
+    const snowfallLayer = document.getElementById("snowfall");
+    for (let i=0;i<32;i++) {
+      const flake = document.createElement("span");
+      flake.className = "snowflake";
+      flake.style.setProperty("--left", `${(i * 37 + 7) % 100}%`);
+      flake.style.setProperty("--size", `${3 + i % 5}px`);
+      flake.style.setProperty("--opacity", `${.22 + (i % 5) * .12}`);
+      flake.style.setProperty("--speed", `${23 + (i % 8) * 3}s`);
+      flake.style.setProperty("--delay", `${-(i * 1.6)}s`);
+      flake.style.setProperty("--drift", `${(i % 2 ? -1 : 1) * (24 + i % 20)}px`);
+      snowfallLayer.append(flake);
+    }
+  </script>
+</body>
+</html>
